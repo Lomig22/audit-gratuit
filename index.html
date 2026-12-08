@@ -696,5 +696,61 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 })();
 </script>
 
+<!-- ===== SUIVI DU COMPORTEMENT SUR LA LP (GA4 + Clarity + pixel Meta) ===== -->
+<script>
+(()=>{
+  const once=new Set();
+  const ad=new URLSearchParams(location.search).get('utm_content')||'';
+  const src=new URLSearchParams(location.search).get('utm_source')||(document.referrer?'referral':'direct');
+  /* envoie un événement aux 3 outils ; meta=true seulement pour les étapes clés */
+  const send=(name,params={},meta=false)=>{
+    try{ if(window.gtag) gtag('event',name,Object.assign({pub:ad||'(aucune)'},params)); }catch(e){}
+    try{ if(window.clarity) clarity('event',name+(params.palier?'_'+params.palier:'')); }catch(e){}
+    try{ if(meta && window.fbq) fbq('trackCustom',name,params); }catch(e){}
+  };
+  const first=(key,fn)=>{ if(!once.has(key)){ once.add(key); fn(); } };
+  /* Clarity : étiquettes pour filtrer les enregistrements par pub / source */
+  try{ if(window.clarity){ clarity('set','pub',ad||'(aucune)'); clarity('set','source',src); } }catch(e){}
+
+  /* 1. Profondeur de scroll : 25 / 50 / 75 / 90 % */
+  const marks=[25,50,75,90];
+  const onScroll=()=>{
+    const h=document.documentElement.scrollHeight-innerHeight; if(h<=0) return;
+    const p=Math.round(scrollY/h*100);
+    marks.forEach(m=>{ if(p>=m) first('s'+m,()=>send('lp_scroll',{palier:m+'pct'},m>=75)); });
+  };
+  addEventListener('scroll',onScroll,{passive:true});
+
+  /* 2. Temps passé sur la page (onglet visible uniquement) */
+  let seen=0; const steps=[15,30,60,180];
+  setInterval(()=>{ if(document.visibilityState!=='visible') return; seen++;
+    steps.forEach(s=>{ if(seen===s) send('lp_temps',{palier:s+'s'}, s>=60); }); },1000);
+
+  /* 3. Sections vues : calendrier, études de cas, témoignages */
+  const sections={reserver:'lp_vue_calendrier','etudes-de-cas':'lp_vue_etudes_de_cas',temoignages:'lp_vue_temoignages'};
+  if('IntersectionObserver' in window){
+    const io=new IntersectionObserver(en=>en.forEach(e=>{ if(e.isIntersecting){ const n=sections[e.target.id];
+      first(n,()=>send(n,{},n==='lp_vue_calendrier')); io.unobserve(e.target);} }),{threshold:.35});
+    Object.keys(sections).forEach(id=>{ const el=document.getElementById(id); if(el) io.observe(el); });
+  }
+
+  /* 4. Clics : bouton « Réserve ton audit », pop-up de réservation, études de cas */
+  document.addEventListener('click',e=>{
+    const t=e.target;
+    if(t.closest('a[href="#reserver"]')) send('lp_clic_cta',{bouton:'hero_reserve_audit'},true);
+    const pop=t.closest('.js-booking-popup'); if(pop) send('lp_clic_cta',{bouton:pop.id||'temoignages_popup'},true);
+    const v=t.closest('.vid-facade'); if(v) send('lp_lecture_etude_de_cas',{video:(v.dataset.mp4||'').replace('temoignages/','')});
+    if(t.closest('#csMore')) send('lp_voir_toutes_etudes');
+  },true);
+
+  /* 5. Interaction avec le calendrier iClosed (clic dans l'iframe = la page perd le focus) */
+  addEventListener('blur',()=>{ setTimeout(()=>{ const a=document.activeElement;
+    if(a && a.tagName==='IFRAME' && a.closest('#reserver')) first('cal',()=>send('lp_interaction_calendrier',{},true)); },0); });
+
+  /* 6. Départ rapide : moins de 10 s sur la page et aucun scroll */
+  addEventListener('pagehide',()=>{ if(seen<10 && scrollY<50) send('lp_depart_rapide',{secondes:seen}); });
+})();
+</script>
+
 </body>
 </html>
