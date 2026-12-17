@@ -96,6 +96,14 @@ module.exports = async (req, res) => {
       user_data,
     }],
   };
+  // Paramètres de l'événement (ex. réponses du quiz : situation, tranche_ca) : texte court uniquement
+  if (body.custom_data && typeof body.custom_data === 'object') {
+    const custom = {};
+    Object.entries(body.custom_data).slice(0, 10).forEach(([k, v]) => {
+      if (/^[a-z_]{1,40}$/.test(k) && ['string', 'number'].includes(typeof v)) custom[k] = String(v).slice(0, 100);
+    });
+    if (Object.keys(custom).length) payload.data[0].custom_data = custom;
+  }
   if (process.env.META_TEST_EVENT_CODE) payload.test_event_code = process.env.META_TEST_EVENT_CODE;
 
   const ctrl = new AbortController();
