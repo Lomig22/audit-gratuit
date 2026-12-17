@@ -372,35 +372,11 @@ footer p{font-size:13px}
 footer a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 footer a:hover{color:#fff}
 
-/* ---------- COMMENT ÇA MARCHE ---------- */
-.how{padding:44px 0;background:var(--white);border-top:1px solid var(--gray-200)}
-.how-title{text-align:center;font-size:clamp(22px,2.4vw,28px)}
-.how-steps{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px}
-.how-steps li{display:flex;align-items:flex-start;gap:14px;padding:18px;border-radius:18px;background:var(--gray-50);border:1px solid var(--gray-200);text-align:left}
-.how-num{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;font-size:15px;box-shadow:0 8px 18px -8px rgba(31,91,255,.9)}
-.how-steps p{font-size:15px;line-height:1.45;color:var(--gray-700)}
-.how-steps strong{color:var(--ink)}
-
-/* ---------- AUDIT OFFERT (calendrier) ---------- */
-.booking-sec{padding:56px 0 30px;text-align:center;border-top:1px solid var(--gray-200)}
-.booking-sec .booking{margin-top:0}
-.booking-title{font-size:clamp(26px,3vw,36px)}
-.booking-sec .sec-lead{margin:10px 0 22px}
-
 /* ---------- VERROU SUR LA PRÉSENTATION ----------
    La présentation tourne en muet sous un calque : au clic, le quiz s'ouvre.
    Une fois le quiz envoyé, le calque est retiré et la présentation démarre avec le son. */
-.vsl-gate{position:absolute;inset:0;z-index:60;display:grid;place-items:center;padding:16px;width:100%;height:100%;
-  cursor:pointer;border:0;background:rgba(10,10,10,.5);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.vsl-gate{position:absolute;inset:0;z-index:60;width:100%;height:100%;padding:0;border:0;cursor:pointer;background:transparent}
 .vsl-gate:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
-.gate-card{display:flex;align-items:center;gap:14px;max-width:440px;padding:16px 18px;border-radius:18px;text-align:left;
-  background:rgba(255,255,255,.96);box-shadow:0 20px 50px rgba(0,0,0,.35);transition:transform .25s var(--t)}
-.vsl-gate:hover .gate-card{transform:scale(1.03)}
-.gate-play{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;
-  background:linear-gradient(135deg,#0a0a0a 0%,#0f2a80 45%,var(--blue) 100%);box-shadow:0 10px 24px rgba(31,91,255,.45)}
-.gate-play svg{width:18px;height:18px;margin-left:3px;fill:#fff}
-.gate-text{font-size:15px;line-height:1.4;color:var(--gray-700)}
-.gate-text strong{display:block;color:var(--ink);font-weight:800}
 
 /* ---------- QUIZ DE PRÉ-QUALIFICATION ---------- */
 .precal{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;padding:16px}
@@ -465,13 +441,6 @@ body.precal-lock{overflow:hidden}
   .video-wrap{margin-top:16px}
   .hero-actions .btn-glossy{margin-top:16px;width:100%}
   .hero-alt{font-size:13.5px}
-  .gate-card{gap:10px;padding:10px 12px;border-radius:14px}
-  .gate-play{width:38px;height:38px}
-  .gate-text{font-size:13px}
-  .how{padding:34px 0}
-  .how-steps{grid-template-columns:1fr;gap:10px;margin-top:18px}
-  .how-steps li{padding:14px}
-  .booking-sec{padding:40px 0 20px}
   .precal{padding:0;align-items:flex-end}
   .precal-card{max-width:none;border-radius:22px 22px 0 0;max-height:100dvh;padding:14px 16px calc(20px + env(safe-area-inset-bottom))}
   .quiz-q{font-size:20px;margin-top:16px}
@@ -505,12 +474,7 @@ body.precal-lock{overflow:hidden}
       })(window, document, 'Vidalytics', 'vidalytics_embed_QiUXVpKD5wPY_nEC', 'https://fast.vidalytics.com/embeds/ashsC2C8/QiUXVpKD5wPY_nEC/');
       </script>
       <!-- Verrou : calque cliquable au-dessus de la présentation, retiré une fois le quiz envoyé -->
-      <button type="button" class="vsl-gate" id="vslGate" aria-label="Voir la présentation">
-        <span class="gate-card">
-          <span class="gate-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8V4z"/></svg></span>
-          <span class="gate-text"><strong>Ton entreprise fait plus de 10&nbsp;000&nbsp;€ par mois&nbsp;?</strong> Clique ici pour voir la présentation.</span>
-        </span>
-      </button>
+      <button type="button" class="vsl-gate" id="vslGate" aria-label="Voir la présentation"></button>
     </div>
 
     <!-- CTA principal : ouvre le quiz tant que la présentation est verrouillée, puis descend vers le calendrier -->
@@ -521,28 +485,9 @@ body.precal-lock{overflow:hidden}
       </button>
       <p class="hero-alt" id="heroAlt">Tu préfères en parler directement&nbsp;? <a href="#reserver">Réserve ton audit offert</a></p>
     </div>
-  </div>
-</section>
 
-<!-- COMMENT ÇA MARCHE (3 étapes) -->
-<section class="how" id="comment-ca-marche">
-  <div class="container">
-    <h2 class="how-title">Comment ça marche</h2>
-    <ol class="how-steps">
-      <li><span class="how-num">1</span><p><strong>Tu regardes la présentation</strong> (quelques minutes).</p></li>
-      <li><span class="how-num">2</span><p><strong>Tu réserves ton audit offert</strong> si le système te parle.</p></li>
-      <li><span class="how-num">3</span><p><strong>On déploie le système dans ton entreprise</strong>, payés en majeure partie à l'objectif atteint.</p></li>
-    </ol>
-  </div>
-</section>
-
-<!-- AUDIT OFFERT : calendrier iClosed -->
-<section class="booking-sec">
-  <div class="container">
+    <!-- Prise de RDV : widget iClosed directement sous le bouton -->
     <div class="booking" id="reserver">
-      <span class="sec-label">Audit offert</span>
-      <h2 class="booking-title">Réserve ton audit offert</h2>
-      <p class="sec-lead">On regarde ensemble si le système est applicable à ton entreprise.</p>
       <!-- iClosed inline widget begin -->
       <div class="iclosed-widget cal-wait" data-url="https://app.iclosed.io/e/lomig/methode-offerte" title="Audit offert" style="width: 100%"><div class="cal-loading" role="status"><span class="cal-spinner" aria-hidden="true"></span>Chargement du calendrier…</div></div>
       <!-- iClosed inline widget end -->
