@@ -398,16 +398,17 @@ footer a:hover{color:#fff}
   transition:background .2s,color .2s;
 }
 .precal-close:hover{background:var(--ink);color:var(--white)}
-.quiz-bar{height:6px;margin-top:12px;border-radius:99px;background:var(--gray-100);overflow:hidden}
+.quiz-bar{height:6px;margin-top:16px;border-radius:99px;background:var(--gray-100);overflow:hidden}
 .quiz-bar span{display:block;height:100%;width:33.34%;border-radius:inherit;background:linear-gradient(90deg,var(--ink),var(--blue));transition:width .35s var(--t)}
-.quiz-screen{border:0;margin:0;padding:0;min-width:0;display:flex;flex-direction:column;gap:10px;animation:precal-fade .3s ease-out}
+.quiz-screen{border:0;margin:0;padding:18px 0 0;min-width:0;display:flex;flex-direction:column;gap:10px;animation:precal-fade .3s ease-out}
 .quiz-screen[hidden]{display:none}
-.quiz-q{display:block;width:100%;margin:20px 0 6px;padding:0;font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1.2;color:var(--ink)}
+.quiz-q{display:block;float:left;width:100%;margin:0 0 6px;padding:0;font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1.2;color:var(--ink)}
 .quiz-opt{
   width:100%;min-height:56px;padding:14px 18px;border-radius:14px;text-align:left;
   font-size:16px;font-weight:600;color:var(--ink);background:var(--white);border:1.5px solid var(--gray-200);
   transition:border-color .15s,background .15s,transform .15s;
 }
+.quiz-opt small{display:block;margin-top:2px;font-size:13px;font-weight:500;color:var(--gray-500)}
 .quiz-opt:hover{border-color:var(--blue);background:var(--blue-soft)}
 .quiz-opt:active{transform:scale(.99)}
 .quiz-opt.selected{border-color:var(--blue);background:var(--blue-soft);box-shadow:inset 0 0 0 1px var(--blue)}
@@ -443,7 +444,9 @@ body.precal-lock{overflow:hidden}
   .hero-alt{font-size:13.5px}
   .precal{padding:12px;align-items:center}
   .precal-card{max-height:calc(100dvh - 24px);border-radius:20px;padding:14px 16px 20px}
-  .quiz-q{font-size:20px;margin-top:16px}
+  .quiz-q{font-size:20px}
+  .quiz-screen{gap:8px}
+  .quiz-opt{min-height:50px;padding:12px 16px;font-size:15.5px}
 }
 </style>
 </head>
@@ -676,20 +679,24 @@ body.precal-lock{overflow:hidden}
 
     <form id="quizForm" novalidate>
       <fieldset class="quiz-screen" data-step="1">
-        <legend class="quiz-q">Quelle est ta situation&nbsp;?</legend>
-        <button type="button" class="quiz-opt" data-name="situation" data-value="Artisan ou entreprise de services" data-cible="1">Artisan ou entreprise de services</button>
-        <button type="button" class="quiz-opt" data-name="situation" data-value="Consultant ou indépendant" data-cible="1">Consultant ou indépendant</button>
-        <button type="button" class="quiz-opt" data-name="situation" data-value="Dirigeant de TPE ou PME" data-cible="1">Dirigeant de TPE ou PME</button>
+        <legend class="quiz-q">Quel est ton type d'entreprise&nbsp;?</legend>
+        <button type="button" class="quiz-opt" data-name="situation" data-value="Service B2B (Conseil, Coaching, formation, RH, marketing, IT...)" data-cible="1">Service B2B<small>Conseil, coaching, formation, RH, IT…</small></button>
+        <button type="button" class="quiz-opt" data-name="situation" data-value="BTP / Artisan" data-cible="1">BTP / Artisan</button>
+        <button type="button" class="quiz-opt" data-name="situation" data-value="Cabinet / Agence" data-cible="1">Cabinet / Agence</button>
+        <button type="button" class="quiz-opt" data-name="situation" data-value="SAAS" data-cible="1">SaaS</button>
+        <button type="button" class="quiz-opt" data-name="situation" data-value="Consultant" data-cible="1">Consultant</button>
+        <button type="button" class="quiz-opt" data-name="situation" data-value="Immobilier" data-cible="1">Immobilier</button>
         <button type="button" class="quiz-opt" data-name="situation" data-value="E-commerce" data-cible="0">E-commerce</button>
-        <button type="button" class="quiz-opt" data-name="situation" data-value="Salarié ou autre" data-cible="0">Salarié ou autre</button>
+        <button type="button" class="quiz-opt" data-name="situation" data-value="Autre" data-cible="0">Autre</button>
       </fieldset>
 
       <fieldset class="quiz-screen" data-step="2" hidden>
-        <legend class="quiz-q">Ton chiffre d'affaires mensuel actuel&nbsp;?</legend>
-        <button type="button" class="quiz-opt" data-name="ca" data-value="Moins de 10 000 €" data-cible="0">Moins de 10 000 €</button>
-        <button type="button" class="quiz-opt" data-name="ca" data-value="10 000 à 30 000 €" data-cible="1">10 000 à 30 000 €</button>
-        <button type="button" class="quiz-opt" data-name="ca" data-value="30 000 à 50 000 €" data-cible="1">30 000 à 50 000 €</button>
-        <button type="button" class="quiz-opt" data-name="ca" data-value="Plus de 50 000 €" data-cible="1">Plus de 50 000 €</button>
+        <legend class="quiz-q">Ton chiffre d'affaires mensuel&nbsp;?</legend>
+        <button type="button" class="quiz-opt" data-name="ca" data-value="Moins de 5k€" data-cible="0">Moins de 5 000 €</button>
+        <button type="button" class="quiz-opt" data-name="ca" data-value="5k€ - 10k€" data-cible="0">5 000 à 10 000 €</button>
+        <button type="button" class="quiz-opt" data-name="ca" data-value="10k€ - 30k€" data-cible="1">10 000 à 30 000 €</button>
+        <button type="button" class="quiz-opt" data-name="ca" data-value="30k€ - 50k€" data-cible="1">30 000 à 50 000 €</button>
+        <button type="button" class="quiz-opt" data-name="ca" data-value="Plus de 50k€" data-cible="1">Plus de 50 000 €</button>
       </fieldset>
 
       <fieldset class="quiz-screen" data-step="3" hidden>
@@ -749,7 +756,8 @@ document.addEventListener('click',ev=>{
 
 /* ---------- iCLOSED ----------
    Calendrier intégré : widget.js est chargé dès l'ouverture (balise async dans le <head>).
-   - le loader disparaît dès que l'iframe est prête ;
+   - le loader reste affiché jusqu'à ce qu'iClosed ait dessiné le calendrier (il envoie alors sa hauteur,
+     que widget.js pose en style inline) ; filet de sécurité : 12 s après le chargement de l'iframe ;
    - la hauteur minimale réservée est retirée dès qu'iClosed a fixé sa propre hauteur (style inline ;
      s'il ne le fait jamais, elle reste, pour ne pas réduire le calendrier),
      pour que l'iframe fasse toute la hauteur de son contenu (pas de défilement interne). */
@@ -759,7 +767,7 @@ const watchCal=box=>{
   const release=()=>{box.classList.remove('cal-wait'); mo.disconnect();};
   const mo=new MutationObserver(()=>{
     const f=box.querySelector('iframe');
-    if(f && !f.__calWatched){f.__calWatched=true; f.addEventListener('load',hideLoader,{once:true});}
+    if(f && !f.__calWatched){f.__calWatched=true; f.addEventListener('load',()=>setTimeout(hideLoader,12000),{once:true});}
     if(box.style.height) { hideLoader(); release(); }
   });
   mo.observe(box,{childList:true,attributes:true,attributeFilter:['style']});
@@ -994,16 +1002,30 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
   /* ---- iClosed : calendrier recréé avec prénom, e-mail et téléphone préremplis (paramètres iclosedName / iclosedEmail / iclosedPhone).
          Les UTM de l'URL et des cookies sont ajoutés par le widget iClosed lui-même. ---- */
   let prefill=null;
-  const prefillCalendar=()=>{
-    const old=document.querySelector('#reserver > .iclosed-widget'); if(!old||!prefill) return;
+  const prefillCalendar=(p=prefill)=>{
+    const old=document.querySelector('#reserver > .iclosed-widget'); if(!old||!p) return;
     const u=new URL(old.dataset.url);
-    u.searchParams.set('iclosedName',prefill.prenom); u.searchParams.set('iclosedEmail',prefill.email); u.searchParams.set('iclosedPhone',prefill.tel.replace(/^\+/,''));
+    u.searchParams.set('iclosedName',p.prenom); u.searchParams.set('iclosedEmail',p.email); u.searchParams.set('iclosedPhone',p.tel.replace(/^\+/,''));
+    if(answers.situation) u.searchParams.set('type_entreprise',answers.situation);
+    if(answers.ca) u.searchParams.set('ca_mensuel',answers.ca);
+    const url=u.toString().replace(/\+/g,'%20'); /* espaces en %20 : widget.js relit l'URL avec decodeURIComponent, un « + » resterait un « + » */
+    if(url===old.dataset.url) return; /* déjà préchargé avec ces infos */
     const box=document.createElement('div');
-    box.className='iclosed-widget cal-wait'; box.dataset.url=u.toString(); box.title='Audit offert'; box.style.width='100%';
+    box.className='iclosed-widget cal-wait'; box.dataset.url=url; box.title='Audit offert'; box.style.width='100%';
     box.innerHTML='<div class="cal-loading" role="status"><span class="cal-spinner" aria-hidden="true"></span>Chargement du calendrier…</div>';
     old.replaceWith(box);
     if(typeof watchCal==='function') watchCal(box);
   };
+  /* préchargement : dès que prénom, e-mail et téléphone sont valides (pause de 0,8 s dans la saisie),
+     le calendrier prérempli commence à charger, pour être prêt quand la personne valide */
+  let preTimer=null;
+  form.addEventListener('input',()=>{
+    clearTimeout(preTimer);
+    preTimer=setTimeout(()=>{
+      const f=form.elements, prenom=f.prenom.value.trim(), email=f.email.value.trim().toLowerCase(), tel=normPhone(f.telephone.value);
+      if(prenom&&validEmail(email)&&tel&&answers.situation&&answers.ca) prefillCalendar({prenom,email,tel});
+    },800);
+  });
   /* après le quiz, les boutons « Réserve ton audit offert » mènent au calendrier prérempli de la page
      (au lieu du pop-up iClosed, qui redemanderait les coordonnées) */
   document.addEventListener('click',e=>{
@@ -1030,7 +1052,7 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
           Pixel + API Conversions avec le même event_id : Meta ne le compte qu'une fois. Hors cible : rien n'est envoyé à Meta. */
     if(qualifie){
       const eventId='lead_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,10);
-      const custom={situation:answers.situation,tranche_ca:answers.ca};
+      const custom={type_entreprise:answers.situation,tranche_ca:answers.ca};
       try{ if(window.fbq) fbq('track','Lead',custom,{eventID:eventId}); }catch(err){}
       try{
         fetch('api/capi',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},
@@ -1049,7 +1071,7 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
         body:JSON.stringify(Object.assign({access_key:'cbdf9f0b-d1bf-49ae-9b1a-21351afa73e2',
           subject:(qualifie?'✅ Lead qualifié':'Lead hors cible')+' — '+prenom+' ('+answers.situation+', '+answers.ca+')',
           from_name:'Landing — quiz présentation',
-          prenom,email,telephone:tel,situation:answers.situation,chiffre_affaires:answers.ca,
+          prenom,email,telephone:tel,type_entreprise:answers.situation,chiffre_affaires:answers.ca,
           qualifie:qualifie?'oui':'non',page:location.origin+location.pathname},u))}).catch(()=>{});
     }catch(err){}
 
@@ -1074,7 +1096,7 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
     setTimeout(playNow,600); /* filet de sécurité */
     const vr=wrap.getBoundingClientRect();
     if(vr.top<0||vr.bottom>innerHeight) wrap.scrollIntoView({behavior:'smooth',block:'center'});
-    prefillCalendar();
+    clearTimeout(preTimer); prefillCalendar();
   });
 })();
 </script>
