@@ -412,6 +412,8 @@ footer a:hover{color:#fff}
 .quiz-opt:hover{border-color:var(--blue);background:var(--blue-soft)}
 .quiz-opt:active{transform:scale(.99)}
 .quiz-opt.selected{border-color:var(--blue);background:var(--blue-soft);box-shadow:inset 0 0 0 1px var(--blue)}
+.precal-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.precal-row .precal-field{min-width:0}
 .precal-field{display:flex;flex-direction:column;gap:5px}
 .precal-field label{font-size:13px;font-weight:600;color:var(--gray-700)}
 .precal-field input{
@@ -701,10 +703,17 @@ body.precal-lock{overflow:hidden}
 
       <fieldset class="quiz-screen" data-step="3" hidden>
         <legend class="quiz-q">Où je t'envoie la présentation&nbsp;?</legend>
-        <div class="precal-field">
-          <label for="qz-prenom">Prénom</label>
-          <input type="text" id="qz-prenom" name="prenom" autocomplete="given-name" required />
-          <span class="precal-err">Indique ton prénom</span>
+        <div class="precal-row">
+          <div class="precal-field">
+            <label for="qz-prenom">Prénom</label>
+            <input type="text" id="qz-prenom" name="prenom" autocomplete="given-name" required />
+            <span class="precal-err">Indique ton prénom</span>
+          </div>
+          <div class="precal-field">
+            <label for="qz-nom">Nom</label>
+            <input type="text" id="qz-nom" name="nom" autocomplete="family-name" required />
+            <span class="precal-err">Indique ton nom</span>
+          </div>
         </div>
         <div class="precal-field">
           <label for="qz-email">E-mail</label>
@@ -999,13 +1008,14 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
   const fieldOk=(el,ok)=>{ el.closest('.precal-field').classList.toggle('err',!ok); return ok; };
   form.querySelectorAll('.precal-field input').forEach(i=>i.addEventListener('input',()=>i.closest('.precal-field').classList.remove('err')));
 
-  /* ---- iClosed : calendrier recréé avec prénom, e-mail et téléphone préremplis (paramètres iclosedName / iclosedEmail / iclosedPhone).
+  /* ---- iClosed : calendrier recréé avec prénom, nom, e-mail et téléphone préremplis (paramètres iclosedName / iclosedEmail / iclosedPhone).
          Les UTM de l'URL et des cookies sont ajoutés par le widget iClosed lui-même. ---- */
   let prefill=null;
   const prefillCalendar=(p=prefill)=>{
     const old=document.querySelector('#reserver > .iclosed-widget'); if(!old||!p) return;
     const u=new URL(old.dataset.url);
-    u.searchParams.set('iclosedName',p.prenom); u.searchParams.set('iclosedEmail',p.email); u.searchParams.set('iclosedPhone',p.tel.replace(/^\+/,''));
+    /* iClosed coupe iclosedName au 1er espace (1er mot = prénom, reste = nom) : prénom composé lié par des espaces insécables */
+    u.searchParams.set('iclosedName',p.prenom.replace(/\s+/g,'\u00a0')+' '+p.nom); u.searchParams.set('iclosedEmail',p.email); u.searchParams.set('iclosedPhone',p.tel.replace(/^\+/,''));
     if(answers.situation) u.searchParams.set('type_entreprise',answers.situation);
     if(answers.ca) u.searchParams.set('ca_mensuel',answers.ca);
     const url=u.toString().replace(/\+/g,'%20'); /* espaces en %20 : widget.js relit l'URL avec decodeURIComponent, un « + » resterait un « + » */
@@ -1022,8 +1032,8 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
   form.addEventListener('input',()=>{
     clearTimeout(preTimer);
     preTimer=setTimeout(()=>{
-      const f=form.elements, prenom=f.prenom.value.trim(), email=f.email.value.trim().toLowerCase(), tel=normPhone(f.telephone.value);
-      if(prenom&&validEmail(email)&&tel&&answers.situation&&answers.ca) prefillCalendar({prenom,email,tel});
+      const f=form.elements, prenom=f.prenom.value.trim(), nom=f.nom.value.trim(), email=f.email.value.trim().toLowerCase(), tel=normPhone(f.telephone.value);
+      if(prenom&&nom&&validEmail(email)&&tel&&answers.situation&&answers.ca) prefillCalendar({prenom,nom,email,tel});
     },800);
   });
   /* après le quiz, les boutons « Réserve ton audit offert » mènent au calendrier prérempli de la page
@@ -1039,8 +1049,8 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
   form.addEventListener('submit',e=>{
     e.preventDefault();
     const f=form.elements;
-    const prenom=f.prenom.value.trim(), email=f.email.value.trim().toLowerCase(), tel=normPhone(f.telephone.value);
-    const ok=[fieldOk(f.prenom,!!prenom),fieldOk(f.email,validEmail(email)),fieldOk(f.telephone,!!tel)].every(Boolean);
+    const prenom=f.prenom.value.trim(), nom=f.nom.value.trim(), email=f.email.value.trim().toLowerCase(), tel=normPhone(f.telephone.value);
+    const ok=[fieldOk(f.prenom,!!prenom),fieldOk(f.nom,!!nom),fieldOk(f.email,validEmail(email)),fieldOk(f.telephone,!!tel)].every(Boolean);
     if(!ok){ const bad=form.querySelector('.precal-field.err input'); if(bad) bad.focus(); return; }
     if(!answers.situation||!answers.ca){ show(answers.situation?2:1); return; }
     form.querySelector('.precal-submit').disabled=true;
@@ -1056,7 +1066,7 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
       try{ if(window.fbq) fbq('track','Lead',custom,{eventID:eventId}); }catch(err){}
       try{
         fetch('api/capi',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({event_name:'Lead',event_id:eventId,first_name:prenom,email,phone:tel,custom_data:custom,
+          body:JSON.stringify({event_name:'Lead',event_id:eventId,first_name:prenom,last_name:nom,email,phone:tel,custom_data:custom,
             fbp:cookie('_fbp'),fbc:cookie('_fbc'),event_source_url:location.href})}).catch(()=>{});
       }catch(err){}
       track('generate_lead',{situation:answers.situation,tranche_ca:answers.ca});
@@ -1069,16 +1079,16 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
       fetch('https://api.web3forms.com/submit',{method:'POST',keepalive:true,
         headers:{'Content-Type':'application/json','Accept':'application/json'},
         body:JSON.stringify(Object.assign({access_key:'cbdf9f0b-d1bf-49ae-9b1a-21351afa73e2',
-          subject:(qualifie?'✅ Lead qualifié':'Lead hors cible')+' — '+prenom+' ('+answers.situation+', '+answers.ca+')',
+          subject:(qualifie?'✅ Lead qualifié':'Lead hors cible')+' — '+prenom+' '+nom+' ('+answers.situation+', '+answers.ca+')',
           from_name:'Landing — quiz présentation',
-          prenom,email,telephone:tel,type_entreprise:answers.situation,chiffre_affaires:answers.ca,
+          prenom,nom,email,telephone:tel,type_entreprise:answers.situation,chiffre_affaires:answers.ca,
           qualifie:qualifie?'oui':'non',page:location.origin+location.pathname},u))}).catch(()=>{});
     }catch(err){}
 
     /* 3. Accès : on mémorise, on débloque la présentation et on la lance avec le son
           (clic simulé sur le lecteur dans la foulée du clic d'envoi, pour que le navigateur autorise le son) */
     try{ localStorage.setItem(KEY,'1'); }catch(err){}
-    unlocked=true; prefill={prenom,email,tel};
+    unlocked=true; prefill={prenom,nom,email,tel};
     close();
     const wrap=$('videoWrap');
     const r=gate?gate.getBoundingClientRect():wrap.getBoundingClientRect();
