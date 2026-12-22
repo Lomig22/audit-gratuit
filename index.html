@@ -1125,6 +1125,14 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
           qualifie:qualifie?'oui':'non',page:location.origin+location.pathname},u))}).catch(()=>{});
     }catch(err){}
 
+    /* 2 bis. Le même lead part aussi vers Make (qualifié ou non), via notre fonction serveur : l'adresse Make n'est pas dans la page.
+          Sans attente : l'accès à la présentation n'en dépend pas. */
+    try{
+      fetch('api/lead',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(Object.assign({prenom,nom,email,telephone:tel,type_entreprise:answers.situation,chiffre_affaires:answers.ca,
+          qualifie:qualifie?'oui':'non',page:location.origin+location.pathname},u))}).catch(()=>{});
+    }catch(err){}
+
     /* 3. Accès : on mémorise, on débloque, et dans ce même clic (le navigateur autorise donc le son) :
           fin du muet forcé et de la boucle, retour à 0:00, son activé, lecture. Commandes directes du lecteur. */
     try{ localStorage.setItem(KEY,'1'); }catch(err){}
