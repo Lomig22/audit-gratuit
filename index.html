@@ -998,6 +998,30 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
     try{ const r=p.play(); if(r&&r.catch) r.catch(()=>{}); }catch(e){}
   };
 
+  /* ---- débit de la vidéo : sans réglage, le lecteur part en 1080p (3,3 Mb/s) même sur téléphone et met 30 s d'avance
+         en mémoire dès l'arrivée, ce qui sature une connexion mobile et retarde le calendrier iClosed.
+         Réglages réels du lecteur (hls.js exposé par Vidalytics) : p.levels(), p.hls.autoLevelCapping, p.setBufferLimit(s).
+         - mobile : qualité plafonnée à 720p (largement suffisant sur un écran de téléphone) ;
+         - verrouillé : avance limitée à ce que l'aperçu 0-20 s utilise ;
+         - débloqué mais pas encore lancé : petite avance ; dès que la lecture tourne : réglage normal du lecteur. ---- */
+  const SMALL_SCREEN=matchMedia('(max-width:720px)').matches;
+  const applyNetCaps=()=>{
+    const p=player(), v=videoEl(); if(!p||!p.hls) return;
+    try{
+      if(SMALL_SCREEN){
+        let cap=-1; (p.levels()||[]).forEach((l,i)=>{ if(l.height&&l.height<=720) cap=i; });
+        if(cap>=0 && p.hls.autoLevelCapping!==cap) p.hls.autoLevelCapping=cap;
+      }
+      p.setBufferLimit(!unlocked ? PREVIEW_END+4 : (v && !v.paused ? undefined : 8));
+    }catch(e){}
+  };
+  const capVideos=new WeakSet();
+  setInterval(()=>{
+    const v=videoEl();
+    if(v && !capVideos.has(v)){ capVideos.add(v); ['loadedmetadata','play','pause'].forEach(ev=>v.addEventListener(ev,applyNetCaps)); }
+    applyNetCaps();
+  },500);
+
   /* ---- quiz : un écran par question ---- */
   const answers={situation:'',situation_cible:false,ca:'',ca_cible:false};
   let step=1;
