@@ -300,7 +300,7 @@ footer p{font-size:13px}
   .cs-results li{font-size:14.5px}
 }
 /* VSL 16/9 : place réservée avant le chargement du lecteur (prioritaire sur tout style inline) */
-#videoWrap{aspect-ratio:16 / 9 !important}
+#videoWrap{aspect-ratio:16 / 9 !important;border-radius:14px}/* = arrondi du cadre Vidalytics : rien du lecteur n'est rogné */
 @media(max-width:720px){
   .container{padding:0 16px}
   .hero{padding:24px 0 50px}
@@ -373,10 +373,8 @@ footer a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 footer a:hover{color:#fff}
 
 /* ---------- VERROU SUR LA PRÉSENTATION ----------
-   La présentation tourne en muet sous un calque : au clic, le quiz s'ouvre.
-   Une fois le quiz envoyé, le calque est retiré et la présentation démarre avec le son. */
-.vsl-gate{position:absolute;inset:0;z-index:60;width:100%;height:100%;padding:0;border:0;cursor:pointer;background:transparent}
-.vsl-gate:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+   Aucun calque sur le lecteur Vidalytics : tant que c'est verrouillé, un clic sur la vidéo ouvre le quiz
+   (intercepté en JS avant d'atteindre le lecteur). Une fois le quiz envoyé, la présentation démarre avec le son. */
 
 /* ---------- QUIZ DE PRÉ-QUALIFICATION ---------- */
 .precal{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;padding:16px}
@@ -478,8 +476,6 @@ body.precal-lock{overflow:hidden}
           vsl(l+'loader.min.js',function(){if(!vli){var vlc=v[c][vl];vli=new vlc();}vli.loadScript(l+'player.min.js',function(){var vec=v[d][ve];t=new vec();t.run(a);});});
       })(window, document, 'Vidalytics', 'vidalytics_embed_QiUXVpKD5wPY_nEC', 'https://fast.vidalytics.com/embeds/ashsC2C8/QiUXVpKD5wPY_nEC/');
       </script>
-      <!-- Verrou : calque cliquable au-dessus de la présentation, retiré une fois le quiz envoyé -->
-      <button type="button" class="vsl-gate" id="vslGate" aria-label="Voir la présentation"></button>
     </div>
 
     <!-- CTA principal : ouvre le quiz tant que la présentation est verrouillée, puis descend vers le calendrier -->
@@ -929,7 +925,7 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
   const EMBED='vidalytics_embed_QiUXVpKD5wPY_nEC';
   const UTM=['utm_source','utm_medium','utm_campaign','utm_term','utm_content'];
   const $=id=>document.getElementById(id);
-  const gate=$('vslGate'), modal=$('precal'), form=$('quizForm'), heroCta=$('heroCta'), heroAlt=$('heroAlt');
+  const modal=$('precal'), form=$('quizForm'), heroCta=$('heroCta'), heroAlt=$('heroAlt');
   if(!modal||!form) return;
 
   /* ---- UTM : lus à l'arrivée, gardés 30 jours en cookies (iClosed lit aussi ces cookies utm_*) ---- */
@@ -952,7 +948,6 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
   try{ unlocked=localStorage.getItem(KEY)==='1'; }catch(e){}
   const toCalendar=()=>{ $('reserver').scrollIntoView({behavior:'smooth',block:'start'}); };
   const setUnlockedUI=()=>{
-    if(gate) gate.remove();
     if(heroAlt) heroAlt.hidden=true;
     if(heroCta){
       heroCta.querySelector('.btn-glossy-label').textContent='Réserve ton audit offert';
@@ -963,20 +958,28 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 
   /* ---- lecteur Vidalytics, uniquement via les commandes du lecteur (vérifiées sur l'embed) :
          mute(), unmute(), pause(), play(), seek(t), getVideoElement() -> la balise <video> réelle.
-         Tant que c'est verrouillé : toujours muet (même si le navigateur autorise le son), aperçu en boucle sur 0-20 s,
-         et en pause pendant que le quiz est ouvert. Contrôlé à chaque événement de la vidéo + toutes les 250 ms. ---- */
+         Les réglages Vidalytics sont respectés : la page ne lance jamais la vidéo d'elle-même.
+         Lecture automatique désactivée dans Vidalytics (réglage actuel) : miniature + bouton lecture, rien ne démarre.
+         Si elle est réactivée un jour : tant que c'est verrouillé, l'aperçu reste muet (même si le navigateur
+         autorise le son), boucle sur 0-20 s et se met en pause pendant le quiz.
+         Contrôlé à chaque événement de la vidéo + toutes les 250 ms. ---- */
   const PREVIEW_END=20;
-  let quizOpen=false, lastPreviewPlay=0;
+  let quizOpen=false, lastPreviewPlay=0, previewRunning=false;
+  /* réglage « lecture automatique » de l'embed (options publiées par Vidalytics) ; illisible -> on reste prudent */
+  const autoplayOn=()=>{ try{ return !!window._vidalytics.embeds[EMBED].options.playback.autoplay.enabled; }catch(e){ return true; } };
   const player=()=>{ try{ return window._vidalytics.embeds[EMBED].player||null; }catch(e){ return null; } };
   const videoEl=()=>{ try{ const p=player(); return p?p.getVideoElement():null; }catch(e){ return null; } };
   const enforcePreview=()=>{
     if(unlocked) return;
     const p=player(), v=videoEl(); if(!p||!v) return;
-    if(!v.muted){ try{ p.mute(); }catch(e){} v.muted=true; }
-    if(quizOpen && !v.paused){ try{ p.pause(); }catch(e){} }
+    const playing=!v.paused;
+    if(playing && !quizOpen) previewRunning=true;
+    /* muet : dès que le lecteur est prêt si Vidalytics peut lancer la lecture seul, et à chaque lecture dans tous les cas */
+    if(!v.muted && (playing || autoplayOn())){ try{ p.mute(); }catch(e){} v.muted=true; }
+    if(quizOpen && playing){ try{ p.pause(); }catch(e){} }
     if(v.currentTime>=PREVIEW_END){ try{ p.seek(0); }catch(e){} }
-    /* aperçu : relancé en muet s'il s'est arrêté (navigateur qui coupe la lecture, mobile sans lecture auto) */
-    if(!quizOpen && v.paused && !v.ended && Date.now()-lastPreviewPlay>1500){
+    /* aperçu relancé en muet seulement s'il tournait déjà de lui-même (lecture automatique Vidalytics) */
+    if(previewRunning && !quizOpen && v.paused && !v.ended && Date.now()-lastPreviewPlay>1500){
       lastPreviewPlay=Date.now();
       try{ const r=p.play(); if(r&&r.catch) r.catch(()=>{}); }catch(e){}
     }
@@ -992,7 +995,7 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
   }
   const pausePreview=()=>{ quizOpen=true; enforcePreview(); };
   const resumePreview=()=>{
-    quizOpen=false; if(unlocked) return;
+    quizOpen=false; if(unlocked || !previewRunning) return;
     const p=player(); if(!p) return;
     enforcePreview();
     try{ const r=p.play(); if(r&&r.catch) r.catch(()=>{}); }catch(e){}
@@ -1040,7 +1043,19 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
     track('quiz_ouverture');
   };
   const close=()=>{ modal.classList.remove('open'); modal.setAttribute('aria-hidden','true'); document.body.classList.remove('precal-lock'); };
-  if(gate) gate.addEventListener('click',open);
+  /* verrou sans calque : tant que c'est verrouillé, clics, appuis et Entrée/Espace sur la vidéo sont arrêtés avant
+     d'atteindre le lecteur (le lecteur n'écoute que sur ses propres éléments) et ouvrent le quiz.
+     Le survol passe : la barre de commandes Vidalytics s'affiche comme sur l'embed d'origine. */
+  const vwrap=$('videoWrap');
+  if(vwrap){
+    ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','dblclick','auxclick'].forEach(t=>
+      vwrap.addEventListener(t,e=>{ if(!unlocked) e.stopImmediatePropagation(); },{capture:true,passive:true}));
+    vwrap.addEventListener('click',e=>{ if(unlocked) return; e.preventDefault(); e.stopImmediatePropagation(); open(); },true);
+    vwrap.addEventListener('keydown',e=>{
+      if(unlocked || !(e.key==='Enter'||e.key===' '||e.key==='Spacebar')) return;
+      e.preventDefault(); e.stopImmediatePropagation(); open();
+    },true);
+  }
   if(heroCta) heroCta.addEventListener('click',()=>{
     if(unlocked){ toCalendar(); track('cta_click_booking',{cta:'hero'}); } else open();
   });
