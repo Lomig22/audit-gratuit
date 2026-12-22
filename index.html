@@ -924,7 +924,10 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 <!-- ===== QUIZ DE PRÉ-QUALIFICATION + ACCÈS À LA PRÉSENTATION ===== -->
 <script>
 (()=>{
-  const KEY='presentation_ok', OLD_KEY='precal_ok'; /* OLD_KEY : visiteurs qui avaient rempli l'ancien formulaire */
+  /* Le formulaire s'affiche à chaque visite : l'accès n'est retenu que dans l'onglet en cours (sessionStorage),
+     pour qu'un simple rechargement ne le redemande pas. Les anciennes mémorisations permanentes sont effacées. */
+  const KEY='presentation_ok';
+  try{ localStorage.removeItem(KEY); localStorage.removeItem('precal_ok'); }catch(e){}
   const EMBED='vidalytics_embed_QiUXVpKD5wPY_nEC';
   const UTM=['utm_source','utm_medium','utm_campaign','utm_term','utm_content'];
   const $=id=>document.getElementById(id);
@@ -948,7 +951,7 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 
   /* ---- état : présentation verrouillée / débloquée ---- */
   let unlocked=false;
-  try{ unlocked=localStorage.getItem(KEY)==='1'||localStorage.getItem(OLD_KEY)==='1'; }catch(e){}
+  try{ unlocked=sessionStorage.getItem(KEY)==='1'; }catch(e){}
   const toCalendar=()=>{ $('reserver').scrollIntoView({behavior:'smooth',block:'start'}); };
   const setUnlockedUI=()=>{
     if(gate) gate.remove();
@@ -1087,7 +1090,7 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 
     /* 3. Accès : on mémorise, on débloque la présentation et on la lance avec le son
           (clic simulé sur le lecteur dans la foulée du clic d'envoi, pour que le navigateur autorise le son) */
-    try{ localStorage.setItem(KEY,'1'); }catch(err){}
+    try{ sessionStorage.setItem(KEY,'1'); }catch(err){}
     unlocked=true; prefill={prenom,nom,email,tel};
     close();
     const wrap=$('videoWrap');
