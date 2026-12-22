@@ -924,10 +924,8 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 <!-- ===== QUIZ DE PRÉ-QUALIFICATION + ACCÈS À LA PRÉSENTATION ===== -->
 <script>
 (()=>{
-  /* Le formulaire s'affiche à chaque visite : l'accès n'est retenu que dans l'onglet en cours (sessionStorage),
-     pour qu'un simple rechargement ne le redemande pas. Les anciennes mémorisations permanentes sont effacées. */
+  /* Accès mémorisé dans localStorage : un inscrit qui revient garde l'accès, sans refaire le quiz ni renvoyer de Lead. */
   const KEY='presentation_ok';
-  try{ localStorage.removeItem(KEY); localStorage.removeItem('precal_ok'); }catch(e){}
   const EMBED='vidalytics_embed_QiUXVpKD5wPY_nEC';
   const UTM=['utm_source','utm_medium','utm_campaign','utm_term','utm_content'];
   const $=id=>document.getElementById(id);
@@ -951,7 +949,7 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 
   /* ---- état : présentation verrouillée / débloquée ---- */
   let unlocked=false;
-  try{ unlocked=sessionStorage.getItem(KEY)==='1'; }catch(e){}
+  try{ unlocked=localStorage.getItem(KEY)==='1'; }catch(e){}
   const toCalendar=()=>{ $('reserver').scrollIntoView({behavior:'smooth',block:'start'}); };
   const setUnlockedUI=()=>{
     if(gate) gate.remove();
@@ -962,6 +960,43 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
     }
   };
   if(unlocked) setUnlockedUI();
+
+  /* ---- lecteur Vidalytics, uniquement via les commandes du lecteur (vérifiées sur l'embed) :
+         mute(), unmute(), pause(), play(), seek(t), getVideoElement() -> la balise <video> réelle.
+         Tant que c'est verrouillé : toujours muet (même si le navigateur autorise le son), aperçu en boucle sur 0-20 s,
+         et en pause pendant que le quiz est ouvert. Contrôlé à chaque événement de la vidéo + toutes les 250 ms. ---- */
+  const PREVIEW_END=20;
+  let quizOpen=false, lastPreviewPlay=0;
+  const player=()=>{ try{ return window._vidalytics.embeds[EMBED].player||null; }catch(e){ return null; } };
+  const videoEl=()=>{ try{ const p=player(); return p?p.getVideoElement():null; }catch(e){ return null; } };
+  const enforcePreview=()=>{
+    if(unlocked) return;
+    const p=player(), v=videoEl(); if(!p||!v) return;
+    if(!v.muted){ try{ p.mute(); }catch(e){} v.muted=true; }
+    if(quizOpen && !v.paused){ try{ p.pause(); }catch(e){} }
+    if(v.currentTime>=PREVIEW_END){ try{ p.seek(0); }catch(e){} }
+    /* aperçu : relancé en muet s'il s'est arrêté (navigateur qui coupe la lecture, mobile sans lecture auto) */
+    if(!quizOpen && v.paused && !v.ended && Date.now()-lastPreviewPlay>1500){
+      lastPreviewPlay=Date.now();
+      try{ const r=p.play(); if(r&&r.catch) r.catch(()=>{}); }catch(e){}
+    }
+  };
+  const hookedVideos=new WeakSet();
+  const hookVideo=()=>{
+    const v=videoEl(); if(!v||hookedVideos.has(v)) return;
+    hookedVideos.add(v);
+    ['loadedmetadata','play','playing','volumechange','timeupdate'].forEach(ev=>v.addEventListener(ev,enforcePreview));
+  };
+  if(!unlocked){
+    const guard=setInterval(()=>{ if(unlocked){ clearInterval(guard); return; } hookVideo(); enforcePreview(); },250);
+  }
+  const pausePreview=()=>{ quizOpen=true; enforcePreview(); };
+  const resumePreview=()=>{
+    quizOpen=false; if(unlocked) return;
+    const p=player(); if(!p) return;
+    enforcePreview();
+    try{ const r=p.play(); if(r&&r.catch) r.catch(()=>{}); }catch(e){}
+  };
 
   /* ---- quiz : un écran par question ---- */
   const answers={situation:'',situation_cible:false,ca:'',ca_cible:false};
@@ -977,6 +1012,7 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
   const open=()=>{
     show(answers.ca?3:answers.situation?2:1);
     modal.classList.add('open'); modal.setAttribute('aria-hidden','false'); document.body.classList.add('precal-lock');
+    pausePreview();
     track('quiz_ouverture');
   };
   const close=()=>{ modal.classList.remove('open'); modal.setAttribute('aria-hidden','true'); document.body.classList.remove('precal-lock'); };
@@ -984,8 +1020,9 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
   if(heroCta) heroCta.addEventListener('click',()=>{
     if(unlocked){ toCalendar(); track('cta_click_booking',{cta:'hero'}); } else open();
   });
-  modal.querySelectorAll('[data-precal-close]').forEach(el=>el.addEventListener('click',()=>{ close(); track('quiz_fermeture',{etape:step}); }));
-  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&modal.classList.contains('open')){ close(); track('quiz_fermeture',{etape:step}); } });
+  /* quiz fermé sans être rempli : l'aperçu muet reprend */
+  modal.querySelectorAll('[data-precal-close]').forEach(el=>el.addEventListener('click',()=>{ close(); resumePreview(); track('quiz_fermeture',{etape:step}); }));
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&modal.classList.contains('open')){ close(); resumePreview(); track('quiz_fermeture',{etape:step}); } });
   $('quizBack').addEventListener('click',()=>show(Math.max(1,step-1)));
   form.querySelectorAll('.quiz-opt').forEach(b=>b.addEventListener('click',()=>{
     const name=b.dataset.name;
@@ -1088,25 +1125,22 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
           qualifie:qualifie?'oui':'non',page:location.origin+location.pathname},u))}).catch(()=>{});
     }catch(err){}
 
-    /* 3. Accès : on mémorise, on débloque la présentation et on la lance avec le son
-          (clic simulé sur le lecteur dans la foulée du clic d'envoi, pour que le navigateur autorise le son) */
-    try{ sessionStorage.setItem(KEY,'1'); }catch(err){}
-    unlocked=true; prefill={prenom,nom,email,tel};
+    /* 3. Accès : on mémorise, on débloque, et dans ce même clic (le navigateur autorise donc le son) :
+          fin du muet forcé et de la boucle, retour à 0:00, son activé, lecture. Commandes directes du lecteur. */
+    try{ localStorage.setItem(KEY,'1'); }catch(err){}
+    unlocked=true; quizOpen=false; prefill={prenom,nom,email,tel};
     close();
-    const wrap=$('videoWrap');
-    const r=gate?gate.getBoundingClientRect():wrap.getBoundingClientRect();
     setUnlockedUI();
-    let pl=null; try{ pl=window._vidalytics.embeds[EMBED].player; }catch(err){}
-    const playNow=()=>{ try{ if(pl.isMuted()) pl.unmute(); if(pl.isPaused()) pl.player.play(); }catch(err){} };
-    if(pl && pl.isPaused()){
-      /* mobile : la présentation n'avait pas démarré -> lecture directe avec le son */
-      playNow();
-    }else{
-      /* ordinateur : elle tournait en muet -> clic sur le lecteur, qui la relance du début avec le son */
-      const target=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2);
-      if(target && wrap.contains(target)) target.click();
-    }
-    setTimeout(playNow,600); /* filet de sécurité */
+    const wrap=$('videoWrap');
+    const startWithSound=()=>{
+      const p=player(); if(!p) return;
+      try{ p.seek(0); }catch(err){}
+      try{ p.unmute(); }catch(err){}
+      try{ const r=p.play(); if(r&&r.catch) r.catch(()=>{}); }catch(err){}
+    };
+    startWithSound();
+    /* filet de sécurité : si le lecteur n'était pas encore prêt ou n'a pas démarré */
+    setTimeout(()=>{ const p=player(); if(!p) return; try{ if(p.isMuted()) p.unmute(); if(p.isPaused()){ const r=p.play(); if(r&&r.catch) r.catch(()=>{}); } }catch(err){} },600);
     const vr=wrap.getBoundingClientRect();
     if(vr.top<0||vr.bottom>innerHeight) wrap.scrollIntoView({behavior:'smooth',block:'center'});
     clearTimeout(preTimer); prefillCalendar();
