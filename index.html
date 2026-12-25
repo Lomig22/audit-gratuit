@@ -1046,10 +1046,15 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
   const close=()=>{ modal.classList.remove('open'); modal.setAttribute('aria-hidden','true'); document.body.classList.remove('precal-lock'); };
   /* verrou sans calque : tant que c'est verrouillé, clics, appuis et Entrée/Espace sur la vidéo sont arrêtés avant
      d'atteindre le lecteur (le lecteur n'écoute que sur ses propres éléments) et ouvrent le quiz.
-     Le survol passe : la barre de commandes Vidalytics s'affiche comme sur l'embed d'origine. */
+     Le survol passe (souris) : la barre de commandes Vidalytics s'affiche comme sur l'embed d'origine.
+     Écran tactile : le survol est aussi arrêté. Sur iPhone, un appui envoie d'abord un survol ; la barre de commandes
+     qui apparaît alors en fondu fait croire à iOS qu'un menu s'ouvre, et il annule le clic (« clic mort » : le quiz
+     ne s'ouvrait qu'au 2e appui). */
   const vwrap=$('videoWrap');
   if(vwrap){
-    ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','dblclick','auxclick'].forEach(t=>
+    const TOUCH=matchMedia('(hover: none)').matches;
+    ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','dblclick','auxclick']
+      .concat(TOUCH?['pointerover','pointerenter','pointermove','mouseover','mouseenter','mousemove']:[]).forEach(t=>
       vwrap.addEventListener(t,e=>{ if(!unlocked) e.stopImmediatePropagation(); },{capture:true,passive:true}));
     vwrap.addEventListener('click',e=>{ if(unlocked) return; e.preventDefault(); e.stopImmediatePropagation(); open(); },true);
     vwrap.addEventListener('keydown',e=>{
